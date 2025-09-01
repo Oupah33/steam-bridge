@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ouvrir dans Steam</title>
+<style>
+  :root { --gap: 18px; }
+  body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;margin:2rem;line-height:1.55}
+  .card{max-width:680px;margin:auto;padding:1.25rem;border:1px solid #e5e7eb;border-radius:14px;box-shadow:0 4px 14px rgba(0,0,0,.06)}
+  h1{font-size:1.4rem;margin:0 0 .25rem}
+  p{margin:.35rem 0}
+  .row{display:flex;gap:.6rem;flex-wrap:wrap;margin-top:var(--gap)}
+  a.btn,button.btn{display:inline-block;padding:.65rem 1rem;border-radius:10px;border:1px solid #e5e7eb;text-decoration:none;cursor:pointer}
+  a.btn{background:#fff}
+  button.btn{background:#f8fafc}
+  code{background:#f3f4f6;padding:.15rem .4rem;border-radius:.35rem}
+  .hint{color:#475569}
+  .ok{color:#16a34a}
+</style>
+<div class="card">
+  <h1>Ouverture de Steam…</h1>
+  <p class="hint">Si rien ne se passe automatiquement, utilise l’un des boutons ci-dessous.</p>
+
+  <div class="row">
+    <a id="open" class="btn">Ouvrir dans Steam</a>
+    <button id="copy" class="btn" type="button">Copier l’adresse</button>
+  </div>
+
+  <p class="hint" style="margin-top:var(--gap)">
+    Windows : <b>Win + R</b> → colle l’adresse → Entrée.<br>
+    Adresse : <code id="addrCode"></code>
+  </p>
+
+  <p id="status" class="ok" hidden>✔️ Copié dans le presse-papiers</p>
+</div>
+
+<script>
+  // Récupère l'IP:PORT depuis ?addr=78.46.48.169:21337
+  const qs = new URLSearchParams(location.search);
+  const raw = (qs.get('addr') || '').trim();
+  const addr = raw.replace(/\/+$/,''); // nettoie éventuels '/'
+
+  // Construit l’URL steam://
+  const steam = 'steam://connect/' + addr + '/';
+
+  // Met à jour l’interface
+  const open = document.getElementById('open');
+  const copy = document.getElementById('copy');
+  const code = document.getElementById('addrCode');
+  const status = document.getElementById('status');
+
+  open.href = steam;
+  open.rel  = 'noopener';
+  code.textContent = steam;
+
+  // Tentative d’ouverture auto
+  setTimeout(() => {
+    try { location.href = steam; } catch(e) {}
+  }, 100);
+
+  // Copie dans le presse-papiers
+  copy.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(steam);
+      status.hidden = false;
+      setTimeout(() => status.hidden = true, 2000);
+    } catch (e) {
+      // fallback si clipboard API indisponible
+      const ta = document.createElement('textarea');
+      ta.value = steam; document.body.appendChild(ta);
+      ta.select(); document.execCommand('copy'); ta.remove();
+      status.hidden = false; setTimeout(() => status.hidden = true, 2000);
+    }
+  });
+</script>
+</html>
