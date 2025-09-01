@@ -18,11 +18,11 @@
   .ok{color:#16a34a}
 </style>
 <div class="card">
-  <h1>Ouverture de Steam…</h1>
-  <p class="hint">Si rien ne se passe automatiquement, utilise l’un des boutons ci-dessous.</p>
+  <h1>Ouverture…</h1>
+  <p class="hint">Si rien ne se passe automatiquement, utilise un des boutons ci-dessous.</p>
 
   <div class="row">
-    <a id="open" class="btn">Ouvrir dans Steam</a>
+    <a id="open" class="btn" rel="noopener">Ouvrir</a>
     <button id="copy" class="btn" type="button">Copier l’adresse</button>
   </div>
 
@@ -35,39 +35,41 @@
 </div>
 
 <script>
-  // Récupère l'IP:PORT depuis ?addr=78.46.48.169:21337
   const qs = new URLSearchParams(location.search);
-  const raw = (qs.get('addr') || '').trim();
-  const addr = raw.replace(/\/+$/,''); // nettoie éventuels '/'
 
-  // Construit l’URL steam://
-  const steam = 'steam://connect/' + addr + '/';
+  // 1) Support Steam via ?addr=IP:PORT
+  const addr = (qs.get('addr') || '').trim().replace(/\/+$/,'');
+  const steam = addr ? 'steam://connect/' + addr + '/' : '';
 
-  // Met à jour l’interface
+  // 2) Support générique via ?link=PROTOCOL://...
+  const linkParam = (qs.get('link') || '').trim();
+  const target = steam || linkParam; // priorité à ?addr= si présent
+
   const open = document.getElementById('open');
   const copy = document.getElementById('copy');
   const code = document.getElementById('addrCode');
   const status = document.getElementById('status');
 
-  open.href = steam;
-  open.rel  = 'noopener';
-  code.textContent = steam;
+  // Si on a un target, configure l'UI
+  if (target) {
+    open.href = target;
+    code.textContent = target;
+    // tentative d'ouverture auto (après un court délai)
+    setTimeout(() => { try { location.href = target; } catch(e) {} }, 100);
+  } else {
+    code.textContent = 'Paramètre manquant (utiliser ?addr=IP:PORT ou ?link=PROTOCOL://...)';
+    open.removeAttribute('href');
+  }
 
-  // Tentative d’ouverture auto
-  setTimeout(() => {
-    try { location.href = steam; } catch(e) {}
-  }, 100);
-
-  // Copie dans le presse-papiers
+  // Copier dans le presse-papiers
   copy.addEventListener('click', async () => {
     try {
-      await navigator.clipboard.writeText(steam);
+      await navigator.clipboard.writeText(code.textContent);
       status.hidden = false;
       setTimeout(() => status.hidden = true, 2000);
     } catch (e) {
-      // fallback si clipboard API indisponible
       const ta = document.createElement('textarea');
-      ta.value = steam; document.body.appendChild(ta);
+      ta.value = code.textContent; document.body.appendChild(ta);
       ta.select(); document.execCommand('copy'); ta.remove();
       status.hidden = false; setTimeout(() => status.hidden = true, 2000);
     }
